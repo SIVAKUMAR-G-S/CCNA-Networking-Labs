@@ -1,0 +1,594 @@
+Enterprise Network Architecture with Redundant Routing Using Single-Area OSPF
+Cisco Packet Tracer - Configuration Guide
+==============================================================
+
+IMPORTANT DESIGN NOTES
+---------------------
+- OSPF process ID: 1
+- OSPF Area: 0 on EVERY router
+- No VLANs, ISP or firewall.
+- Use the interface names available on your Packet Tracer router model.
+  The examples below use GigabitEthernet interfaces (G0/x). If your router
+  uses different interface numbering, adjust it.
+- The diagram contains several labels that are difficult to read precisely.
+  This guide defines a consistent working IP plan based on the topology.
+- Point-to-point router links are allocated /30 (255.255.255.252), rather
+  than /24, to conserve addresses.
+- LAN networks are /24 (255.255.255.0).
+- All interfaces are assumed to be connected according to the link map below.
+- Enable OSPF on each listed interface using network statements.
+- PCs/servers use their respective router LAN IP as the default gateway.
+
+==============================================================
+1) ADDRESSING PLAN
+==============================================================
+
+A. CORE ROUTER LINKS (/30)
+--------------------------
+
+Link       Network          Endpoint A             Endpoint B
+R1-R0      10.0.12.0/30    R1: 10.0.12.1         R0: 10.0.12.2
+R0-R2      20.0.12.0/30    R0: 20.0.12.1         R2: 20.0.12.2
+R1-R2      30.0.12.0/30    R1: 30.0.12.1         R2: 30.0.12.2
+R1-R3      40.0.12.0/30    R1: 40.0.12.1         R3: 40.0.12.2
+R3-R4      50.0.12.0/30    R3: 50.0.12.1         R4: 50.0.12.2
+R3-R5      60.0.12.0/30    R3: 60.0.12.1         R5: 60.0.12.2
+R5-R4      70.0.12.0/30    R5: 70.0.12.1         R4: 70.0.12.2
+R2-R4      80.0.12.0/30    R2: 80.0.12.1         R4: 80.0.12.2
+
+B. CORE-TO-EDGE / SERVER ROUTER LINKS (/30)
+-------------------------------------------
+
+Link       Network              Endpoint A                 Endpoint B
+R1-R6      192.168.11.0/30      R1: 192.168.11.1         R6: 192.168.11.2
+R1-R7      192.168.12.0/30      R1: 192.168.12.1         R7: 192.168.12.2
+R3-R8      192.168.13.0/30      R3: 192.168.13.1         R8: 192.168.13.2
+R2-R9      192.168.14.0/30      R2: 192.168.14.1         R9: 192.168.14.2
+R2-R9R     192.168.15.0/30      R2: 192.168.15.1         R9R: 192.168.15.2
+R4-R10     192.168.16.0/30      R4: 192.168.16.1         R10: 192.168.16.2
+R5-R11     192.168.17.0/30      R5: 192.168.17.1         R11: 192.168.17.2
+R4-R12     192.168.18.0/30      R4: 192.168.18.1         R12: 192.168.18.2
+
+C. LAN NETWORKS (/24)
+---------------------
+
+Sales Branch:       192.168.10.0/24   Gateway R6:  192.168.10.1
+HR Branch:          192.168.20.0/24   Gateway R7:  192.168.20.1
+Finance Branch:      192.168.30.0/24   Gateway R8:  192.168.30.1
+IT Branch:           192.168.40.0/24   Gateway R9:  192.168.40.1
+Remote Office:       192.168.50.0/24   Gateway R9R: 192.168.50.1
+Branch Office:       192.168.60.0/24   Gateway R10: 192.168.60.1
+Data Center:         192.168.70.0/24   Gateway R11: 192.168.70.1
+DMZ (internal lab):  192.168.80.0/24   Gateway R12: 192.168.80.1
+
+==============================================================
+2) END DEVICE IPs
+==============================================================
+
+SALES LAN (192.168.10.0/24)
+PC0: 192.168.10.11 /24, GW 192.168.10.1
+PC1: 192.168.10.10 /24, GW 192.168.10.1
+PC2: 192.168.10.12 /24, GW 192.168.10.1
+
+HR LAN (192.168.20.0/24)
+PC3: 192.168.20.10 /24, GW 192.168.20.1
+PC4: 192.168.20.11 /24, GW 192.168.20.1
+PC5: 192.168.20.12 /24, GW 192.168.20.1
+
+FINANCE LAN (192.168.30.0/24)
+PC6: 192.168.30.10 /24, GW 192.168.30.1
+PC7: 192.168.30.11 /24, GW 192.168.30.1
+PC8: 192.168.30.12 /24, GW 192.168.30.1
+
+IT LAN (192.168.40.0/24)
+PC9: 192.168.40.10 /24, GW 192.168.40.1
+PC10: 192.168.40.11 /24, GW 192.168.40.1
+PC11: 192.168.40.12 /24, GW 192.168.40.1
+
+REMOTE OFFICE LAN (192.168.50.0/24)
+PC (Remote) 1: 192.168.50.10 /24, GW 192.168.50.1
+PC (Remote) 2: 192.168.50.11 /24, GW 192.168.50.1
+PC (Remote) 3: 192.168.50.12 /24, GW 192.168.50.1
+
+BRANCH OFFICE LAN (192.168.60.0/24)
+PC12: 192.168.60.10 /24, GW 192.168.60.1
+PC13: 192.168.60.12 /24, GW 192.168.60.1
+PC14: 192.168.60.11 /24, GW 192.168.60.1
+
+DATA CENTER (192.168.70.0/24)
+Server0 (Web):  192.168.70.10 /24, GW 192.168.70.1
+Server1 (DNS):  192.168.70.11 /24, GW 192.168.70.1
+Server2 (File): 192.168.70.12 /24, GW 192.168.70.1
+
+DMZ LAN (192.168.80.0/24)
+Server3: 192.168.80.10 /24, GW 192.168.80.1
+Server4: 192.168.80.11 /24, GW 192.168.80.1
+Server5: 192.168.80.12 /24, GW 192.168.80.1
+
+==============================================================
+3) ROUTER INTERFACE MAP (PORTS ARE PROPOSED)
+==============================================================
+
+CORE R0:
+G0/0 -> R1 (10.0.12.2/30)
+G0/1 -> R2 (20.0.12.1/30)
+
+CORE R1:
+G0/0 -> R0 (10.0.12.1/30)
+G0/1 -> R2 (30.0.12.1/30)
+G0/2 -> R3 (40.0.12.1/30)
+G0/3 -> R6 (192.168.11.1/30)
+G0/4 -> R7 (192.168.12.1/30)
+
+CORE R2:
+G0/0 -> R0 (20.0.12.2/30)
+G0/1 -> R1 (30.0.12.2/30)
+G0/2 -> R4 (80.0.12.1/30)
+G0/3 -> R9 (192.168.14.1/30)
+G0/4 -> R9R (192.168.15.1/30)
+
+CORE R3:
+G0/0 -> R1 (40.0.12.2/30)
+G0/1 -> R4 (50.0.12.1/30)
+G0/2 -> R5 (60.0.12.1/30)
+G0/3 -> R8 (192.168.13.1/30)
+
+CORE R4:
+G0/0 -> R3 (50.0.12.2/30)
+G0/1 -> R5 (70.0.12.2/30)
+G0/2 -> R2 (80.0.12.2/30)
+G0/3 -> R10 (192.168.16.1/30)
+G0/4 -> R12 (192.168.18.1/30)
+
+CORE R5:
+G0/0 -> R3 (60.0.12.2/30)
+G0/1 -> R4 (70.0.12.1/30)
+G0/2 -> R11 (192.168.17.1/30)
+
+EDGE R6 (Sales):
+G0/0 -> Sales switch (192.168.10.1/24)
+G0/1 -> R1 (192.168.11.2/30)
+
+EDGE R7 (HR):
+G0/0 -> HR switch (192.168.20.1/24)
+G0/1 -> R1 (192.168.12.2/30)
+
+EDGE R8 (Finance):
+G0/0 -> Finance switch (192.168.30.1/24)
+G0/1 -> R3 (192.168.13.2/30)
+
+EDGE R9 (IT):
+G0/0 -> IT switch (192.168.40.1/24)
+G0/1 -> R2 (192.168.14.2/30)
+
+EDGE R9R (Remote Office; rename router as R-Remote):
+G0/0 -> Remote switch (192.168.50.1/24)
+G0/1 -> R2 (192.168.15.2/30)
+
+EDGE R10 (Branch Office):
+G0/0 -> Branch switch (192.168.60.1/24)
+G0/1 -> R4 (192.168.16.2/30)
+
+R11 (Data Center):
+G0/0 -> Data Center switch (192.168.70.1/24)
+G0/1 -> R5 (192.168.17.2/30)
+
+R12 (DMZ):
+G0/0 -> DMZ switch (192.168.80.1/24)
+G0/1 -> R4 (192.168.18.2/30)
+
+==============================================================
+4) ROUTER CONFIGURATIONS
+==============================================================
+
+NOTE: On router models with only 3 routed Gigabit ports, use a router
+model/module that provides enough routed interfaces for the proposed
+connections. Alternatively, use Serial point-to-point links for core links.
+The interface numbers below are examples; match them to your cabling.
+
+---------------------------
+CORE R0
+---------------------------
+enable
+configure terminal
+hostname R0
+interface g0/0
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/1
+ ip address 20.0.12.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.1
+ network 10.0.12.0 0.0.0.3 area 0
+ network 20.0.12.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+CORE R1
+---------------------------
+enable
+configure terminal
+hostname R1
+interface g0/0
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface g0/1
+ ip address 30.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface g0/2
+ ip address 40.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface g0/3
+ ip address 192.168.11.1 255.255.255.252
+ no shutdown
+exit
+interface g0/4
+ ip address 192.168.12.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.2
+ network 10.0.12.0 0.0.0.3 area 0
+ network 30.0.12.0 0.0.0.3 area 0
+ network 40.0.12.0 0.0.0.3 area 0
+ network 192.168.11.0 0.0.0.3 area 0
+ network 192.168.12.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+CORE R2
+---------------------------
+enable
+configure terminal
+hostname R2
+interface g0/0
+ ip address 20.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/1
+ ip address 30.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/2
+ ip address 80.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface g0/3
+ ip address 192.168.14.1 255.255.255.252
+ no shutdown
+exit
+interface g0/4
+ ip address 192.168.15.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.3
+ network 20.0.12.0 0.0.0.3 area 0
+ network 30.0.12.0 0.0.0.3 area 0
+ network 80.0.12.0 0.0.0.3 area 0
+ network 192.168.14.0 0.0.0.3 area 0
+ network 192.168.15.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+CORE R3
+---------------------------
+enable
+configure terminal
+hostname R3
+interface g0/0
+ ip address 40.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/1
+ ip address 50.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface g0/2
+ ip address 60.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface g0/3
+ ip address 192.168.13.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.4
+ network 40.0.12.0 0.0.0.3 area 0
+ network 50.0.12.0 0.0.0.3 area 0
+ network 60.0.12.0 0.0.0.3 area 0
+ network 192.168.13.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+CORE R4
+---------------------------
+enable
+configure terminal
+hostname R4
+interface g0/0
+ ip address 50.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/1
+ ip address 70.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/2
+ ip address 80.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/3
+ ip address 192.168.16.1 255.255.255.252
+ no shutdown
+exit
+interface g0/4
+ ip address 192.168.18.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.5
+ network 50.0.12.0 0.0.0.3 area 0
+ network 70.0.12.0 0.0.0.3 area 0
+ network 80.0.12.0 0.0.0.3 area 0
+ network 192.168.16.0 0.0.0.3 area 0
+ network 192.168.18.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+CORE R5
+---------------------------
+enable
+configure terminal
+hostname R5
+interface g0/0
+ ip address 60.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface g0/1
+ ip address 70.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface g0/2
+ ip address 192.168.17.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.6
+ network 60.0.12.0 0.0.0.3 area 0
+ network 70.0.12.0 0.0.0.3 area 0
+ network 192.168.17.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+EDGE R6 (SALES)
+---------------------------
+enable
+configure terminal
+hostname R6
+interface g0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.11.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.7
+ network 192.168.10.0 0.0.0.255 area 0
+ network 192.168.11.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+EDGE R7 (HR)
+---------------------------
+enable
+configure terminal
+hostname R7
+interface g0/0
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.12.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.8
+ network 192.168.20.0 0.0.0.255 area 0
+ network 192.168.12.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+EDGE R8 (FINANCE)
+---------------------------
+enable
+configure terminal
+hostname R8
+interface g0/0
+ ip address 192.168.30.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.13.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.9
+ network 192.168.30.0 0.0.0.255 area 0
+ network 192.168.13.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+EDGE R9 (IT)
+---------------------------
+enable
+configure terminal
+hostname R9
+interface g0/0
+ ip address 192.168.40.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.14.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.10
+ network 192.168.40.0 0.0.0.255 area 0
+ network 192.168.14.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+EDGE R-REMOTE (REMOTE OFFICE)
+---------------------------
+enable
+configure terminal
+hostname R-REMOTE
+interface g0/0
+ ip address 192.168.50.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.15.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.11
+ network 192.168.50.0 0.0.0.255 area 0
+ network 192.168.15.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+EDGE R10 (BRANCH OFFICE)
+---------------------------
+enable
+configure terminal
+hostname R10
+interface g0/0
+ ip address 192.168.60.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.16.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.12
+ network 192.168.60.0 0.0.0.255 area 0
+ network 192.168.16.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+R11 (DATA CENTER)
+---------------------------
+enable
+configure terminal
+hostname R11
+interface g0/0
+ ip address 192.168.70.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.17.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.13
+ network 192.168.70.0 0.0.0.255 area 0
+ network 192.168.17.0 0.0.0.3 area 0
+end
+write memory
+
+---------------------------
+R12 (DMZ)
+---------------------------
+enable
+configure terminal
+hostname R12
+interface g0/0
+ ip address 192.168.80.1 255.255.255.0
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.18.2 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.14
+ network 192.168.80.0 0.0.0.255 area 0
+ network 192.168.18.0 0.0.0.3 area 0
+end
+write memory
+
+==============================================================
+5) OPTIONAL OSPF IMPROVEMENTS
+==============================================================
+
+On all routers, OSPF LAN interfaces can be made passive so they advertise
+the LAN without forming neighbor adjacencies with PCs or servers.
+
+Example (adjust interface):
+router ospf 1
+ passive-interface g0/0
+
+Do NOT make router-to-router OSPF links passive.
+
+==============================================================
+6) VERIFICATION COMMANDS
+==============================================================
+
+On each router:
+
+show ip interface brief
+show ip ospf neighbor
+show ip route
+show ip route ospf
+show ip protocols
+show ip ospf interface brief
+show running-config
+
+Ping tests:
+- From Sales PC, ping the HR PC: 192.168.20.10
+- From Sales PC, ping Finance PC: 192.168.30.10
+- From Sales PC, ping IT PC: 192.168.40.10
+- From Sales PC, ping Web Server: 192.168.70.10
+- From Sales PC, ping DMZ Server: 192.168.80.10
+- Test all other branch PCs and server IPs as well.
+
+==============================================================
+7) FAILOVER PRACTICE
+==============================================================
+
+1. From R1, shut down the R1-R0 link temporarily.
+2. Verify that alternate paths are learned:
+   show ip route
+   show ip ospf neighbor
+3. Test branch-to-server pings.
+4. Restore the link using no shutdown.
+5. Repeat for different core links, one at a time.
+
+Remember to save configurations:
+copy running-config startup-config
+(or: write memory)
+
+END OF CONFIGURATION GUIDE
