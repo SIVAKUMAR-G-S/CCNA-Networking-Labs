@@ -1,0 +1,680 @@
+# Configuration Guide – Large-Scale Hierarchical Enterprise Network Design with OSPF
+
+## Lab overview
+
+- Simulator: Cisco Packet Tracer
+- Routing: OSPFv2, single Area 0
+- Core routers: Router1–Router7
+- Branch / edge routers: Router8–Router15
+- All LANs and inter-router links are intended to be advertised in OSPF Area 0.
+- Interface names below are **suggested placeholders**. Match them to the ports actually used in your Packet Tracer topology.
+
+> Address labels in the supplied topology image are used as the basis for this plan. Verify each interface/IP label against your saved Packet Tracer file before pasting configurations. This guide uses `GigabitEthernet` interface placeholders; replace them with the actual interface IDs (e.g. `g0/0`, `g0/1`, `s0/0/0`) as needed.
+
+---
+
+# 1. IP addressing plan
+
+## LANs
+
+| Site | LAN network / prefix | Router gateway | Suggested host addresses |
+|---|---|---|---|
+| Branch A – Sales | 192.168.10.0/26 | 192.168.10.1 | 192.168.10.10–192.168.10.12 |
+| Branch B – HR | 194.168.10.0/27 | 194.168.10.1 | 194.168.10.10–194.168.10.12 |
+| Branch C – Finance | 174.16.5.0/27 | 174.16.5.1 | 174.16.5.10–174.16.5.12 |
+| Branch D – IT | 172.16.5.0/26 | 172.16.5.1 | 172.16.5.10–172.16.5.12 |
+| Branch E – R&D | 175.16.5.0/27 | 175.16.5.1 | 175.16.5.10–175.16.5.12 |
+| Branch F – Support | 176.16.5.0/27 | 176.16.5.1 | 176.16.5.10–176.16.5.12 |
+| Headquarters (HQ) | 178.16.5.0/24 | 178.16.5.1 | 178.16.5.10–178.16.5.12 |
+| Data Center | 171.16.5.0/24 | 171.16.5.1 | 171.16.5.10–171.16.5.12 |
+
+## Core links
+
+| Link | Subnet | Router A | Router B |
+|---|---|---|---|
+| R2–R1 | 120.0.0.0/30 | R2: 120.0.0.1 | R1: 120.0.0.2 |
+| R1–R3 | 130.0.0.0/30 | R1: 130.0.0.2 | R3: 130.0.0.1 |
+| R2–R3 | 70.0.0.0/30 | R2: 70.0.0.1 | R3: 70.0.0.2 |
+| R2–R4 | 50.0.0.0/30 | R2: 50.0.0.1 | R4: 50.0.0.2 |
+| R2–R5 | 60.0.0.0/30 | R2: 60.0.0.1 | R5: 60.0.0.2 |
+| R2–R6 | 90.0.0.0/30 | R2: 90.0.0.1 | R6: 90.0.0.2 |
+| R3–R5 | 100.0.0.0/30 | R5: 100.0.0.1 | R3: 100.0.0.2 |
+| R3–R6 | 110.0.0.0/30 | R6: 110.0.0.1 | R3: 110.0.0.2 |
+| R3–R7 | 80.0.0.0/30 | R3: 80.0.0.2 | R7: 80.0.0.1 |
+| R4–R5 | 20.0.0.0/30 | R4: 20.0.0.1 | R5: 20.0.0.2 |
+| R5–R6 | 30.0.0.0/30 | R5: 30.0.0.1 | R6: 30.0.0.2 |
+| R6–R7 | 40.0.0.0/30 | R6: 40.0.0.1 | R7: 40.0.0.2 |
+
+## Edge links
+
+| Link | Subnet | Core-side IP | Edge-side IP |
+|---|---|---|---|
+| R4–R8 (Sales) | 10.0.0.0/30 | R4: 10.0.0.2 | R8: 10.0.0.1 |
+| R4–R9 (HR) | 172.16.6.0/30 | R4: 172.16.6.2 | R9: 172.16.6.1 |
+| R5–R10 (Finance) | 192.168.12.0/30 | R5: 192.168.12.2 | R10: 192.168.12.1 |
+| R5–R11 (IT) | 173.16.5.0/30 | R5: 173.16.5.2 | R11: 173.16.5.1 |
+| R6–R12 (R&D) | 193.168.10.0/30 | R6: 193.168.10.2 | R12: 193.168.10.1 |
+| R6–R13 (Support) | 170.16.4.0/30 | R6: 170.16.4.2 | R13: 170.16.4.1 |
+| R7–R14 (HQ) | 195.168.10.0/30 | R7: 195.168.10.2 | R14: 195.168.10.1 |
+| R7–R15 (Data Center) | 169.16.2.0/30 | R7: 169.16.2.2 | R15: 169.16.2.1 |
+
+---
+
+# 2. PC and server addressing
+
+Configure the following addresses manually on PCs/servers (or use DHCP if you configure it separately).
+
+| Site | Device | IP address | Mask | Default gateway |
+|---|---|---|---|---|
+| Sales | PC3 | 192.168.10.10 | 255.255.255.192 | 192.168.10.1 |
+| Sales | PC4 | 192.168.10.11 | 255.255.255.192 | 192.168.10.1 |
+| Sales | PC5 | 192.168.10.12 | 255.255.255.192 | 192.168.10.1 |
+| HR | PC6 | 194.168.10.10 | 255.255.255.224 | 194.168.10.1 |
+| HR | PC7 | 194.168.10.11 | 255.255.255.224 | 194.168.10.1 |
+| HR | PC8 | 194.168.10.12 | 255.255.255.224 | 194.168.10.1 |
+| Finance | PC9 | 174.16.5.10 | 255.255.255.224 | 174.16.5.1 |
+| Finance | PC10 | 174.16.5.11 | 255.255.255.224 | 174.16.5.1 |
+| Finance | PC11 | 174.16.5.12 | 255.255.255.224 | 174.16.5.1 |
+| IT | PC12 | 172.16.5.10 | 255.255.255.192 | 172.16.5.1 |
+| IT | PC13 | 172.16.5.11 | 255.255.255.192 | 172.16.5.1 |
+| IT | PC14 | 172.16.5.12 | 255.255.255.192 | 172.16.5.1 |
+| R&D | PC15 | 175.16.5.10 | 255.255.255.224 | 175.16.5.1 |
+| R&D | PC16 | 175.16.5.11 | 255.255.255.224 | 175.16.5.1 |
+| R&D | PC17 | 175.16.5.12 | 255.255.255.224 | 175.16.5.1 |
+| Support | PC18 | 176.16.5.10 | 255.255.255.224 | 176.16.5.1 |
+| Support | PC19 | 176.16.5.11 | 255.255.255.224 | 176.16.5.1 |
+| Support | PC20 | 176.16.5.12 | 255.255.255.224 | 176.16.5.1 |
+| HQ | PC21 | 178.16.5.10 | 255.255.255.0 | 178.16.5.1 |
+| HQ | PC22 | 178.16.5.11 | 255.255.255.0 | 178.16.5.1 |
+| HQ | PC23 | 178.16.5.12 | 255.255.255.0 | 178.16.5.1 |
+| Data Center | Server1 | 171.16.5.10 | 255.255.255.0 | 171.16.5.1 |
+| Data Center | Server2 | 171.16.5.11 | 255.255.255.0 | 171.16.5.1 |
+| Data Center | Server3 | 171.16.5.12 | 255.255.255.0 | 171.16.5.1 |
+
+---
+
+# 3. Router configurations
+
+## Router1 (Top core router)
+
+```cisco
+enable
+configure terminal
+hostname Router1
+
+interface GigabitEthernet0/0
+ description Link-to-Router2
+ ip address 120.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Link-to-Router3
+ ip address 130.0.0.2 255.255.255.252
+ no shutdown
+
+router ospf 1
+ router-id 1.1.1.1
+ network 120.0.0.0 0.0.0.3 area 0
+ network 130.0.0.0 0.0.0.3 area 0
+
+end
+write memory
+```
+
+## Router2 (Upper-left core router)
+
+```cisco
+enable
+configure terminal
+hostname Router2
+
+interface GigabitEthernet0/0
+ description Link-to-Router1
+ ip address 120.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Link-to-Router3
+ ip address 70.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/2
+ description Link-to-Router4
+ ip address 50.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/3
+ description Link-to-Router5
+ ip address 60.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet1/0
+ description Link-to-Router6
+ ip address 90.0.0.1 255.255.255.252
+ no shutdown
+
+router ospf 1
+ router-id 2.2.2.2
+ network 120.0.0.0 0.0.0.3 area 0
+ network 70.0.0.0 0.0.0.3 area 0
+ network 50.0.0.0 0.0.0.3 area 0
+ network 60.0.0.0 0.0.0.3 area 0
+ network 90.0.0.0 0.0.0.3 area 0
+
+end
+write memory
+```
+
+## Router3 (Upper-right core router)
+
+```cisco
+enable
+configure terminal
+hostname Router3
+
+interface GigabitEthernet0/0
+ description Link-to-Router1
+ ip address 130.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Link-to-Router2
+ ip address 70.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/2
+ description Link-to-Router5
+ ip address 100.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/3
+ description Link-to-Router6
+ ip address 110.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet1/0
+ description Link-to-Router7
+ ip address 80.0.0.2 255.255.255.252
+ no shutdown
+
+router ospf 1
+ router-id 3.3.3.3
+ network 130.0.0.0 0.0.0.3 area 0
+ network 70.0.0.0 0.0.0.3 area 0
+ network 100.0.0.0 0.0.0.3 area 0
+ network 110.0.0.0 0.0.0.3 area 0
+ network 80.0.0.0 0.0.0.3 area 0
+
+end
+write memory
+```
+
+## Router4 (Middle-left core router)
+
+```cisco
+enable
+configure terminal
+hostname Router4
+
+interface GigabitEthernet0/0
+ description Link-to-Router2
+ ip address 50.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Link-to-Router5
+ ip address 20.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/2
+ description Link-to-Router8-Sales
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/3
+ description Link-to-Router9-HR
+ ip address 172.16.6.2 255.255.255.252
+ no shutdown
+
+router ospf 1
+ router-id 4.4.4.4
+ network 50.0.0.0 0.0.0.3 area 0
+ network 20.0.0.0 0.0.0.3 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ network 172.16.6.0 0.0.0.3 area 0
+
+end
+write memory
+```
+
+## Router5 (Middle-left/center core router)
+
+```cisco
+enable
+configure terminal
+hostname Router5
+
+interface GigabitEthernet0/0
+ description Link-to-Router4
+ ip address 20.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Link-to-Router6
+ ip address 30.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/2
+ description Link-to-Router2
+ ip address 60.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/3
+ description Link-to-Router3
+ ip address 100.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet1/0
+ description Link-to-Router10-Finance
+ ip address 192.168.12.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet1/1
+ description Link-to-Router11-IT
+ ip address 173.16.5.2 255.255.255.252
+ no shutdown
+
+router ospf 1
+ router-id 5.5.5.5
+ network 20.0.0.0 0.0.0.3 area 0
+ network 30.0.0.0 0.0.0.3 area 0
+ network 60.0.0.0 0.0.0.3 area 0
+ network 100.0.0.0 0.0.0.3 area 0
+ network 192.168.12.0 0.0.0.3 area 0
+ network 173.16.5.0 0.0.0.3 area 0
+
+end
+write memory
+```
+
+## Router6 (Middle-right/center core router)
+
+```cisco
+enable
+configure terminal
+hostname Router6
+
+interface GigabitEthernet0/0
+ description Link-to-Router5
+ ip address 30.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Link-to-Router7
+ ip address 40.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/2
+ description Link-to-Router2
+ ip address 90.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/3
+ description Link-to-Router3
+ ip address 110.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet1/0
+ description Link-to-Router12-RD
+ ip address 193.168.10.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet1/1
+ description Link-to-Router13-Support
+ ip address 170.16.4.2 255.255.255.252
+ no shutdown
+
+router ospf 1
+ router-id 6.6.6.6
+ network 30.0.0.0 0.0.0.3 area 0
+ network 40.0.0.0 0.0.0.3 area 0
+ network 90.0.0.0 0.0.0.3 area 0
+ network 110.0.0.0 0.0.0.3 area 0
+ network 193.168.10.0 0.0.0.3 area 0
+ network 170.16.4.0 0.0.0.3 area 0
+
+end
+write memory
+```
+
+## Router7 (Middle-right core router)
+
+```cisco
+enable
+configure terminal
+hostname Router7
+
+interface GigabitEthernet0/0
+ description Link-to-Router6
+ ip address 40.0.0.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Link-to-Router3
+ ip address 80.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/2
+ description Link-to-Router14-HQ
+ ip address 195.168.10.2 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/3
+ description Link-to-Router15-DataCenter
+ ip address 169.16.2.2 255.255.255.252
+ no shutdown
+
+router ospf 1
+ router-id 7.7.7.7
+ network 40.0.0.0 0.0.0.3 area 0
+ network 80.0.0.0 0.0.0.3 area 0
+ network 195.168.10.0 0.0.0.3 area 0
+ network 169.16.2.0 0.0.0.3 area 0
+
+end
+write memory
+```
+
+## Router8 (Sales Branch router)
+
+```cisco
+enable
+configure terminal
+hostname Router8
+
+interface GigabitEthernet0/0
+ description Link-to-Router4
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Sales-LAN
+ ip address 192.168.10.1 255.255.255.192
+ no shutdown
+
+router ospf 1
+ router-id 8.8.8.8
+ network 10.0.0.0 0.0.0.3 area 0
+ network 192.168.10.0 0.0.0.63 area 0
+
+end
+write memory
+```
+
+## Router9 (HR Branch router)
+
+```cisco
+enable
+configure terminal
+hostname Router9
+
+interface GigabitEthernet0/0
+ description Link-to-Router4
+ ip address 172.16.6.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description HR-LAN
+ ip address 194.168.10.1 255.255.255.224
+ no shutdown
+
+router ospf 1
+ router-id 9.9.9.9
+ network 172.16.6.0 0.0.0.3 area 0
+ network 194.168.10.0 0.0.0.31 area 0
+
+end
+write memory
+```
+
+## Router10 (Finance Branch router)
+
+```cisco
+enable
+configure terminal
+hostname Router10
+
+interface GigabitEthernet0/0
+ description Link-to-Router5
+ ip address 192.168.12.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Finance-LAN
+ ip address 174.16.5.1 255.255.255.224
+ no shutdown
+
+router ospf 1
+ router-id 10.10.10.10
+ network 192.168.12.0 0.0.0.3 area 0
+ network 174.16.5.0 0.0.0.31 area 0
+
+end
+write memory
+```
+
+## Router11 (IT Branch router)
+
+```cisco
+enable
+configure terminal
+hostname Router11
+
+interface GigabitEthernet0/0
+ description Link-to-Router5
+ ip address 173.16.5.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description IT-LAN
+ ip address 172.16.5.1 255.255.255.192
+ no shutdown
+
+router ospf 1
+ router-id 11.11.11.11
+ network 173.16.5.0 0.0.0.3 area 0
+ network 172.16.5.0 0.0.0.63 area 0
+
+end
+write memory
+```
+
+## Router12 (R&D Branch router)
+
+```cisco
+enable
+configure terminal
+hostname Router12
+
+interface GigabitEthernet0/0
+ description Link-to-Router6
+ ip address 193.168.10.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description RD-LAN
+ ip address 175.16.5.1 255.255.255.224
+ no shutdown
+
+router ospf 1
+ router-id 12.12.12.12
+ network 193.168.10.0 0.0.0.3 area 0
+ network 175.16.5.0 0.0.0.31 area 0
+
+end
+write memory
+```
+
+## Router13 (Support Branch router)
+
+```cisco
+enable
+configure terminal
+hostname Router13
+
+interface GigabitEthernet0/0
+ description Link-to-Router6
+ ip address 170.16.4.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Support-LAN
+ ip address 176.16.5.1 255.255.255.224
+ no shutdown
+
+router ospf 1
+ router-id 13.13.13.13
+ network 170.16.4.0 0.0.0.3 area 0
+ network 176.16.5.0 0.0.0.31 area 0
+
+end
+write memory
+```
+
+## Router14 (Headquarters router)
+
+```cisco
+enable
+configure terminal
+hostname Router14
+
+interface GigabitEthernet0/0
+ description Link-to-Router7
+ ip address 195.168.10.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description HQ-LAN
+ ip address 178.16.5.1 255.255.255.0
+ no shutdown
+
+router ospf 1
+ router-id 14.14.14.14
+ network 195.168.10.0 0.0.0.3 area 0
+ network 178.16.5.0 0.0.0.255 area 0
+
+end
+write memory
+```
+
+## Router15 (Data Center router)
+
+```cisco
+enable
+configure terminal
+hostname Router15
+
+interface GigabitEthernet0/0
+ description Link-to-Router7
+ ip address 169.16.2.1 255.255.255.252
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Data-Center-LAN
+ ip address 171.16.5.1 255.255.255.0
+ no shutdown
+
+router ospf 1
+ router-id 15.15.15.15
+ network 169.16.2.0 0.0.0.3 area 0
+ network 171.16.5.0 0.0.0.255 area 0
+
+end
+write memory
+```
+
+---
+
+# 4. OSPF verification commands
+
+Run these commands on each router as appropriate:
+
+```cisco
+show ip interface brief
+show ip ospf neighbor
+show ip ospf interface brief
+show ip protocols
+show ip route
+show ip route ospf
+```
+
+## Expected results
+
+- Router interfaces used by the topology should be `up/up`.
+- Core routers should form OSPF adjacencies with their directly connected core neighbors.
+- Edge routers should form an OSPF adjacency with their core router.
+- OSPF-learned routes should appear with the route code `O` in the routing table.
+- Each router should have routes to the other LANs.
+
+---
+
+# 5. Connectivity testing
+
+From PCs, test connectivity to other branch PCs and server addresses.
+
+Examples:
+
+```text
+ping 194.168.10.10
+ping 174.16.5.10
+ping 172.16.5.10
+ping 175.16.5.10
+ping 176.16.5.10
+ping 178.16.5.10
+ping 171.16.5.10
+```
+
+Use `tracert <destination-ip>` from a Packet Tracer PC to inspect the path to a remote network.
+
+---
+
+# 6. Redundancy / failover testing
+
+1. Verify connectivity between two PCs in different LANs.
+2. Select a redundant link in the core.
+3. On one router, shut down the interface connected to that link using `shutdown`.
+4. Check the OSPF route table and repeat the ping test.
+5. Observe whether traffic is rerouted over an alternate path.
+6. Restore the interface using `no shutdown`.
+7. Verify OSPF adjacency and routes return to normal.
+
+> Only shut down a link after identifying the correct interface. Do not shut down a LAN interface or an unrelated link during the test.
+
+---
+
+# 7. Troubleshooting checklist
+
+- Check the interface IP address and subnet mask.
+- Check interface status with `show ip interface brief`.
+- Verify the correct interface IDs are used.
+- Confirm the interfaces are not administratively down.
+- Check that the OSPF network statements match the interface networks and wildcard masks.
+- Confirm all intended interfaces are in Area 0.
+- Check OSPF neighbors using `show ip ospf neighbor`.
+- Verify the PC default gateway is the LAN router IP.
+- Check routes using `show ip route`.
+- Confirm there are no duplicate IP addresses.
+
+---
+
+# 8. Important interface note
+
+This topology requires multiple routed interfaces on several core routers. Depending on the router model used in Packet Tracer, you may need to add modules or use different interface types. The interface IDs in these examples are illustrative: adapt the interface commands to your actual router hardware and cabling.
+
+## Project
+
+**Large-Scale Hierarchical Enterprise Network Design with OSPF**
+
+Routing protocol: OSPFv2  
+Area: 0 (Single Area)  
+Simulator: Cisco Packet Tracer
