@@ -1,0 +1,229 @@
+OSPF MULTI-AREA CONFIGURATION
+Project: Enterprise WAN Routing Design Using OSPF Multi-Area Architecture
+OSPF Process ID: 10,20,30,40,50,60,70
+
+IMPORTANT NOTES
+---------------
+1. These are OSPF process configurations, not interface IP configurations.
+2. The commands use the subnet labels visible in your uploaded topology image.
+3. Before pasting, confirm that each router interface has an IP address in the listed subnet.
+4. OSPF network statements match local interfaces by IP address; they do not configure IP addresses.
+5. The image does not make every central link-to-router association/interface number completely unambiguous.
+   Therefore, compare each router's "show ip interface brief" output with the listed networks.
+6. Use the same area ID on both ends of every link. A link inside Area 0 must be configured as Area 0
+   on both connected routers.
+7. The Area 40 Stub and Area 55 NSSA settings must be configured consistently on every router
+   that has an interface in those areas. Those area types are not needed on the nine routers below
+   unless one of their interfaces is actually in Area 40 or Area 55.
+
+------------------------------------------------------------
+R15
+Area: 30
+Visible connected networks:
+  192.168.12.0/24
+  192.168.13.0/24
+  192.168.20.0/24 (LAN)
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 15.15.15.15
+ network 192.168.12.0 0.0.0.255 area 30
+ network 192.168.13.0 0.0.0.255 area 30
+ network 192.168.20.0 0.0.0.255 area 30
+end
+write memory
+
+------------------------------------------------------------
+R2
+Area: 20 (top Area 20 router)
+Visible WAN networks:
+  20.0.12.0/30
+  70.0.12.0/30
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 2.2.2.2
+ network 20.0.12.0 0.0.0.3 area 20
+ network 70.0.12.0 0.0.0.3 area 20
+end
+write memory
+
+NOTE FOR R2:
+If the 70.0.12.0/30 link connects this router to an Area 0 router, that interface
+must be assigned to Area 0 instead of Area 20. Confirm the area boundary in Packet Tracer.
+
+------------------------------------------------------------
+R10
+Area: 0 (backbone) and Area 55 (if the lower link is attached to R10)
+Visible central/lower networks to verify:
+  110.0.12.0/30
+  120.0.12.0/30
+  150.0.12.0/30
+  190.0.12.0/30
+  212.0.12.0/30 (Area 55 link, verify endpoint)
+  192.168.74.0/24 (toward Area 60, verify endpoint)
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 10.10.10.10
+ network 110.0.12.0 0.0.0.3 area 0
+ network 120.0.12.0 0.0.0.3 area 0
+ network 150.0.12.0 0.0.0.3 area 0
+ network 190.0.12.0 0.0.0.3 area 0
+!
+! Add the following only if these interfaces are connected to R10
+! and are assigned to the indicated areas:
+! network 212.0.12.0 0.0.0.3 area 55
+! network 192.168.74.0 0.0.0.255 area 60
+end
+write memory
+
+------------------------------------------------------------
+R3
+Area: 0 (backbone)
+Visible central/upper networks to verify:
+  40.0.12.0/30
+  50.0.12.0/30
+  80.0.12.0/30
+  100.0.12.0/30
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 3.3.3.3
+ network 40.0.12.0 0.0.0.3 area 0
+ network 50.0.12.0 0.0.0.3 area 0
+ network 80.0.12.0 0.0.0.3 area 0
+ network 100.0.12.0 0.0.0.3 area 0
+end
+write memory
+
+NOTE FOR R3:
+If R3 has an interface into Area 20, assign that specific interface's network
+to Area 20. Do not put an Area 20 link into Area 0.
+
+------------------------------------------------------------
+R13
+Area: 30
+Visible connected networks to verify:
+  192.168.11.0/24
+  192.168.13.0/24
+  192.168.53.0/24 (verify; this label is near the lower-left/core boundary)
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 13.13.13.13
+ network 192.168.11.0 0.0.0.255 area 30
+ network 192.168.13.0 0.0.0.255 area 30
+!
+! Add only if 192.168.53.0/24 is directly connected to R13:
+! network 192.168.53.0 0.0.0.255 area 30
+end
+write memory
+
+------------------------------------------------------------
+R5
+Area: 0 (backbone) and Area 10/20 boundary links (verify exact side)
+Visible networks to verify:
+  60.0.12.0/30
+  100.0.12.0/30
+  110.0.12.0/30
+  192.168.34.0/24 (toward Area 10, verify)
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 5.5.5.5
+ network 60.0.12.0 0.0.0.3 area 0
+ network 100.0.12.0 0.0.0.3 area 0
+ network 110.0.12.0 0.0.0.3 area 0
+!
+! Add this only if the 192.168.34.0/24 interface on R5 faces Area 10:
+! network 192.168.34.0 0.0.0.255 area 10
+end
+write memory
+
+------------------------------------------------------------
+R23
+Area: 60
+Visible connected networks:
+  192.168.70.0/24 (LAN)
+  192.168.71.0/24 (link to R24)
+  192.168.72.0/24 (link to R22)
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 23.23.23.23
+ network 192.168.70.0 0.0.0.255 area 60
+ network 192.168.71.0 0.0.0.255 area 60
+ network 192.168.72.0 0.0.0.255 area 60
+end
+write memory
+
+------------------------------------------------------------
+R18
+Area: 10
+Visible connected networks:
+  192.168.30.0/24 (link/LAN side; verify)
+  192.168.33.0/24 (router-to-router link)
+  192.168.40.0/24 (LAN)
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 18.18.18.18
+ network 192.168.30.0 0.0.0.255 area 10
+ network 192.168.33.0 0.0.0.255 area 10
+ network 192.168.40.0 0.0.0.255 area 10
+end
+write memory
+
+------------------------------------------------------------
+R24
+Area: 60
+Visible connected networks:
+  192.168.71.0/24 (link to R23)
+  192.168.73.0/24 (link to R22)
+  192.168.80.0/24 (LAN)
+------------------------------------------------------------
+enable
+configure terminal
+router ospf 100
+ router-id 24.24.24.24
+ network 192.168.71.0 0.0.0.255 area 60
+ network 192.168.73.0 0.0.0.255 area 60
+ network 192.168.80.0 0.0.0.255 area 60
+end
+write memory
+
+============================================================
+VERIFICATION ON EACH ROUTER
+============================================================
+show ip interface brief
+show ip ospf neighbor
+show ip ospf interface brief
+show ip route ospf
+show ip protocols
+
+TROUBLESHOOTING CHECKLIST
+-------------------------
+- Both ends of a router-to-router link must use addresses in the same subnet.
+- Both ends must agree on the OSPF area for that link.
+- Interfaces must be enabled with "no shutdown".
+- Router IDs must be unique.
+- Hello/dead timers and authentication must match on each adjacency.
+- Area 0 must remain contiguous.
+- If an area is configured as Stub or NSSA, all routers in that area must agree on the area type.
+
+IMPORTANT AREA-TYPE REMINDER
+----------------------------
+Area 40: configure "area 40 stub" on every router participating in Area 40.
+Area 55: configure "area 55 nssa" on every router participating in Area 55.
+Do not apply either command globally to routers that do not participate in that area.
+
+END OF CONFIGURATION FILE
