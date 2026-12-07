@@ -1,0 +1,199 @@
+SMART HOME IoT NETWORK - CONFIGURATION NOTES
+Cisco Packet Tracer 8.2
+
+Project: Smart Home IoT Network Design and Wireless Implementation
+
+1. DEVICES IN THE TOPOLOGY
+--------------------------
+Internet:
+- Cloud0
+
+Network devices:
+- Wireless Router0
+- Home Gateway0
+
+Wireless clients associated with Wireless Router0:
+- PC0
+- Laptop0
+- Tablet PC0
+- Smartphone0
+- Printer0
+
+IoT devices associated with Home Gateway0:
+- IoT0 - Smart Fan
+- IoT1 - Smart Speaker
+- IoT2 - Smart Lamp
+- IoT3 - Smart Lamp
+- IoT4 - Smart Air Conditioner
+- IoT5 - Smart Lamp
+
+Links shown in the topology:
+- Cloud0 to Wireless Router0
+- Wireless Router0 to Home Gateway0
+- Client devices connect wirelessly to Wireless Router0
+- IoT devices connect wirelessly to Home Gateway0
+
+2. SAMPLE IPv4 ADDRESSING PLAN
+------------------------------
+The screenshot shows the topology and device names, but it does not show
+actual IP addresses, SSIDs, passwords, or DHCP settings. The following
+is a suggested plan. Use it only if you have not configured different
+values in your Packet Tracer project.
+
+LAN network:              192.168.1.0/24
+Subnet mask:              255.255.255.0
+Wireless Router0 LAN IP:  192.168.1.1
+Home Gateway0 LAN IP:     192.168.1.2 (if same LAN and no conflict)
+Default gateway:          192.168.1.1
+
+Suggested DHCP pool:
+Starting address:         192.168.1.100
+Maximum users:            100
+Address range:            192.168.1.100 - 192.168.1.199
+
+Suggested reserved/static addresses:
+Wireless Router0:         192.168.1.1
+Home Gateway0:            192.168.1.2
+Printer0:                 192.168.1.20
+
+PC0, Laptop0, Tablet PC0 and Smartphone0: DHCP
+Printer0: Static or DHCP reservation (192.168.1.20)
+
+If Home Gateway0 uses a separate IoT network or its own DHCP service,
+keep IoT devices on the addressing scheme configured by that gateway.
+Avoid duplicate IP addresses.
+
+3. WIRELESS ROUTER0 CONFIGURATION
+---------------------------------
+Open Wireless Router0 and configure its GUI settings.
+
+Basic Setup:
+- Local IP address: 192.168.1.1
+- Subnet mask: 255.255.255.0
+- DHCP Server: Enabled
+- Starting DHCP address: 192.168.1.100
+- Maximum DHCP users: 100
+
+Wireless Setup:
+- SSID: HomeNet
+- SSID broadcast: Enabled
+- Wireless mode: Choose a mode supported by the clients
+
+Wireless Security:
+- Security: WPA2-Personal / WPA2-PSK (if available)
+- Encryption: AES (if available)
+- Passphrase: Set a strong Wi-Fi password
+
+Save or apply the settings.
+
+4. HOME GATEWAY0 CONFIGURATION
+------------------------------
+- Connect Home Gateway0 to Wireless Router0 using the Ethernet link
+  shown in the topology.
+- Configure a unique management/LAN IP if required.
+- If using the sample plan, use 192.168.1.2/24 only if it does not
+  conflict with the gateway's built-in IoT network.
+- Configure the IoT wireless SSID and supported security.
+- Enable the IoT registration/service feature.
+- Record the registration credentials if the gateway requires them.
+
+Packet Tracer Home Gateway options vary by model/version. Use the
+available Config/GUI tabs. Do not use IOS commands unless the device
+explicitly provides an IOS CLI.
+
+5. IOT DEVICE CONNECTION
+------------------------
+For each IoT device:
+1. Open the device.
+2. Select Config or Wireless settings.
+3. Select the Home Gateway's IoT SSID.
+4. Enter the wireless security key.
+5. Set the IoT server/registration destination to Home Gateway0 if
+   required by the device.
+6. Register the device using the Home Gateway's IoT service.
+7. Confirm that it appears as connected/registered.
+
+IoT devices:
+- IoT0 - Smart Fan
+- IoT1 - Smart Speaker
+- IoT2 - Smart Lamp
+- IoT3 - Smart Lamp
+- IoT4 - Smart Air Conditioner
+- IoT5 - Smart Lamp
+
+6. CLIENT DEVICE CONNECTION
+---------------------------
+PC0:
+- Open Desktop > PC Wireless (or the available wireless interface).
+- Connect to SSID: HomeNet.
+- Enter the Wi-Fi passphrase.
+- Set IPv4 configuration to DHCP.
+
+Laptop0:
+- Connect to SSID: HomeNet.
+- Enter the Wi-Fi passphrase.
+- Set IPv4 configuration to DHCP.
+
+Tablet PC0:
+- Connect to SSID: HomeNet.
+- Enter the Wi-Fi passphrase.
+- Set IPv4 configuration to DHCP.
+
+Smartphone0:
+- Open wireless settings.
+- Connect to SSID: HomeNet.
+- Enter the Wi-Fi passphrase.
+- Obtain an IP address automatically if supported.
+
+Printer0:
+- Connect using its wireless interface, if supported.
+- Configure the SSID and security key.
+- Use DHCP reservation or static IP 192.168.1.20.
+- Default gateway: 192.168.1.1
+- Subnet mask: 255.255.255.0
+
+If a device has no wireless interface, install a supported wireless
+module or select a compatible wireless device model.
+
+7. VERIFICATION
+---------------
+On a client device with a command prompt, use:
+
+ipconfig
+ping 192.168.1.1
+ping 192.168.1.2
+ping 192.168.1.20
+
+Verification checklist:
+- Confirm wireless clients associate with Wireless Router0.
+- Confirm clients receive valid DHCP addresses.
+- Confirm Home Gateway0 is reachable if it is on the same LAN.
+- Confirm IoT devices are connected and registered with Home Gateway0.
+- Test smart-device controls from the IoT monitoring interface.
+- Test Internet connectivity after the Cloud/WAN side is configured.
+
+Useful Packet Tracer checks:
+- Desktop > Command Prompt > ipconfig
+- Desktop > Command Prompt > ping <destination-IP>
+- Check wireless association/status in each device's Config/GUI tab.
+- Check IoT registration/status in Home Gateway0.
+
+8. RESULT
+----------
+The Smart Home IoT network uses Wireless Router0 for general client
+connectivity and Home Gateway0 for supported IoT devices. PC0, Laptop0,
+Tablet PC0, Smartphone0 and Printer0 use the home WLAN. The smart fan,
+smart speaker, smart lamps and smart air conditioner connect through
+the IoT wireless gateway.
+
+9. IMPORTANT NOTES
+------------------
+- Wireless Router0 and Home Gateway0 are configured through their
+  Packet Tracer GUI; this topology does not require IOS router CLI
+  configuration commands for those devices.
+- The screenshot confirms device names and topology links, but does
+  not reveal the actual IP addresses, SSIDs, passwords, DHCP settings,
+  or IoT registration details.
+- The IP plan and SSID above are recommendations. Update this file if
+  your saved Packet Tracer project uses different values.
+- Never publish your real Wi-Fi password in a public GitHub repository.
