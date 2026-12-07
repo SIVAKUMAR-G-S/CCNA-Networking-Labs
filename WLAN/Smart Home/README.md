@@ -52,6 +52,12 @@ The smart home network uses a wireless router and home gateway to provide connec
 - **Smart AC:** Smart air-conditioning device.
 - **Cloud:** Represents the Internet connection.
 
+## Network Topology
+
+![Smart Home IoT Network Topology](topology.png)
+
+*Figure 1: Logical topology of the Smart Home IoT Network designed using Cisco Packet Tracer.*
+
 ## Configuration
 
 Document the configuration performed on the wireless router and home gateway.
