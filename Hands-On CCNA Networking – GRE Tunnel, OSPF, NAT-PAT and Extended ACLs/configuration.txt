@@ -1,0 +1,322 @@
+============================================================
+SITE-TO-SITE GRE VPN + OSPF + NAT/PAT + EXTENDED ACL
+Cisco Packet Tracer Configuration
+============================================================
+
+IMPORTANT ASSUMPTIONS
+---------------------
+This configuration is based on the handwritten topology and notes.
+
+Router roles:
+  R1 = Site A
+  R2 = Site B
+  ISP = ISP router between the two sites
+
+Interface mapping assumed from the notes:
+  R1/R2 G0/0 = first LAN (NAT inside)
+  R1/R2 G0/2 = second LAN (NAT inside)
+  R1/R2 G0/1 = WAN connection to ISP (NAT outside)
+
+IP addressing:
+  Site A LAN 1: 10.0.0.0/24      R1 G0/0 = 10.0.0.3
+  Site A LAN 2: 20.0.0.0/24      R1 G0/2 = 20.0.0.3
+
+  Site B LAN 1: 30.0.0.0/24      R2 G0/0 = 30.0.0.3
+  Site B LAN 2: 40.0.0.0/24      R2 G0/2 = 40.0.0.3
+
+  R1 WAN: 50.50.50.50/24         ISP G0/0 = 50.50.50.1/24
+  R2 WAN: 60.60.60.60/24         ISP G0/1 = 60.60.60.1/24
+
+  GRE Tunnel:
+    R1 Tunnel1 = 172.16.1.1/30
+    R2 Tunnel1 = 172.16.1.2/30
+
+If your actual interface numbering or ISP IP addresses differ, replace
+the assumed values before pasting the configuration.
+
+============================================================
+1. ISP ROUTER CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname ISP
+
+interface gigabitEthernet 0/0
+ description WAN_TO_SITE_A_R1
+ ip address 50.50.50.1 255.255.255.0
+ no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ description WAN_TO_SITE_B_R2
+ ip address 60.60.60.1 255.255.255.0
+ no shutdown
+exit
+
+! Optional test destination to represent an ISP-side address
+interface loopback 0
+ ip address 8.8.8.8 255.255.255.255
+exit
+
+end
+write memory
+
+============================================================
+2. SITE A ROUTER (R1) CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname R1
+
+! Site A LAN 1
+interface gigabitEthernet 0/0
+ description SITE_A_LAN_10
+ ip address 10.0.0.3 255.255.255.0
+ ip nat inside
+ no shutdown
+exit
+
+! Site A LAN 2
+interface gigabitEthernet 0/2
+ description SITE_A_LAN_20
+ ip address 20.0.0.3 255.255.255.0
+ ip nat inside
+ no shutdown
+exit
+
+! WAN connection to ISP
+interface gigabitEthernet 0/1
+ description WAN_TO_ISP
+ ip address 50.50.50.50 255.255.255.0
+ ip nat outside
+ no shutdown
+exit
+
+! GRE tunnel to Site B WAN address
+interface tunnel 1
+ description GRE_TUNNEL_TO_SITE_B
+ ip address 172.16.1.1 255.255.255.252
+ tunnel source gigabitEthernet 0/1
+ tunnel destination 60.60.60.60
+ tunnel mode gre ip
+ no shutdown
+exit
+
+! NAT exemption ACL:
+! Deny Site A-to-Site B traffic from NAT translation.
+! Permit Site A traffic to all other destinations for PAT.
+ip access-list extended NAT1
+ 5 deny ip 10.0.0.0 0.0.0.255 30.0.0.0 0.0.0.255
+ 10 deny ip 10.0.0.0 0.0.0.255 40.0.0.0 0.0.0.255
+ 15 deny ip 20.0.0.0 0.0.0.255 30.0.0.0 0.0.0.255
+ 20 deny ip 20.0.0.0 0.0.0.255 40.0.0.0 0.0.0.255
+ 30 permit ip 10.0.0.0 0.0.0.255 any
+ 40 permit ip 20.0.0.0 0.0.0.255 any
+exit
+
+! PAT for Site A Internet/ISP-bound traffic
+ip nat inside source list NAT1 interface gigabitEthernet 0/1 overload
+
+! Default route to ISP
+ip route 0.0.0.0 0.0.0.0 50.50.50.1
+
+! OSPF advertises Site A LANs and GRE tunnel only.
+! The /30 tunnel wildcard is 0.0.0.3 (not 0.0.0.255).
+router ospf 1
+ router-id 1.1.1.1
+ network 10.0.0.0 0.0.0.255 area 0
+ network 20.0.0.0 0.0.0.255 area 0
+ network 172.16.1.0 0.0.0.3 area 0
+ passive-interface gigabitEthernet 0/0
+ passive-interface gigabitEthernet 0/2
+exit
+
+end
+write memory
+
+============================================================
+3. SITE B ROUTER (R2) CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname R2
+
+! Site B LAN 1
+interface gigabitEthernet 0/0
+ description SITE_B_LAN_30
+ ip address 30.0.0.3 255.255.255.0
+ ip nat inside
+ no shutdown
+exit
+
+! Site B LAN 2
+interface gigabitEthernet 0/2
+ description SITE_B_LAN_40
+ ip address 40.0.0.3 255.255.255.0
+ ip nat inside
+ no shutdown
+exit
+
+! WAN connection to ISP
+interface gigabitEthernet 0/1
+ description WAN_TO_ISP
+ ip address 60.60.60.60 255.255.255.0
+ ip nat outside
+ no shutdown
+exit
+
+! GRE tunnel to Site A WAN address
+interface tunnel 1
+ description GRE_TUNNEL_TO_SITE_A
+ ip address 172.16.1.2 255.255.255.252
+ tunnel source gigabitEthernet 0/1
+ tunnel destination 50.50.50.50
+ tunnel mode gre ip
+ no shutdown
+exit
+
+! NAT exemption ACL (reverse direction):
+! Deny Site B-to-Site A traffic from NAT translation.
+! Permit Site B traffic to all other destinations for PAT.
+ip access-list extended NAT2
+ 5 deny ip 30.0.0.0 0.0.0.255 10.0.0.0 0.0.0.255
+ 10 deny ip 30.0.0.0 0.0.0.255 20.0.0.0 0.0.0.255
+ 15 deny ip 40.0.0.0 0.0.0.255 10.0.0.0 0.0.0.255
+ 20 deny ip 40.0.0.0 0.0.0.255 20.0.0.0 0.0.0.255
+ 30 permit ip 30.0.0.0 0.0.0.255 any
+ 40 permit ip 40.0.0.0 0.0.0.255 any
+exit
+
+! PAT for Site B Internet/ISP-bound traffic
+ip nat inside source list NAT2 interface gigabitEthernet 0/1 overload
+
+! Default route to ISP
+ip route 0.0.0.0 0.0.0.0 60.60.60.1
+
+! OSPF advertises Site B LANs and GRE tunnel only.
+router ospf 1
+ router-id 2.2.2.2
+ network 30.0.0.0 0.0.0.255 area 0
+ network 40.0.0.0 0.0.0.255 area 0
+ network 172.16.1.0 0.0.0.3 area 0
+ passive-interface gigabitEthernet 0/0
+ passive-interface gigabitEthernet 0/2
+exit
+
+end
+write memory
+
+============================================================
+4. PC CONFIGURATION
+============================================================
+
+Assign static IP addresses to PCs. Example:
+
+Site A LAN 1:
+  PC:      10.0.0.1
+  Mask:    255.255.255.0
+  Gateway: 10.0.0.3
+
+Site A LAN 2:
+  PC:      20.0.0.1
+  Mask:    255.255.255.0
+  Gateway: 20.0.0.3
+
+Site B LAN 1:
+  PC:      30.0.0.1
+  Mask:    255.255.255.0
+  Gateway: 30.0.0.3
+
+Site B LAN 2:
+  PC:      40.0.0.1
+  Mask:    255.255.255.0
+  Gateway: 40.0.0.3
+
+Use unique host IP addresses for every PC in the same LAN.
+
+============================================================
+5. VERIFICATION COMMANDS
+============================================================
+
+On R1 and R2:
+
+show ip interface brief
+show interfaces tunnel 1
+show ip route
+show ip ospf neighbor
+show ip protocols
+show access-lists
+show ip nat translations
+show ip nat statistics
+
+Test the WAN underlay first:
+
+R1:
+ ping 50.50.50.1
+ ping 60.60.60.60
+
+R2:
+ ping 60.60.60.1
+ ping 50.50.50.50
+
+Test the GRE tunnel:
+
+R1:
+ ping 172.16.1.2
+
+R2:
+ ping 172.16.1.1
+
+Test inter-site LAN connectivity:
+
+From a Site A PC:
+ ping 30.0.0.1
+ ping 40.0.0.1
+
+From a Site B PC:
+ ping 10.0.0.1
+ ping 20.0.0.1
+
+Test NAT/PAT:
+From a Site A PC, ping 8.8.8.8.
+From a Site B PC, ping 8.8.8.8.
+
+============================================================
+6. IMPORTANT TROUBLESHOOTING NOTES
+============================================================
+
+1. GRE tunnel source and destination must use reachable WAN addresses.
+   R1 must reach 60.60.60.60 through the ISP; R2 must reach
+   50.50.50.50 through the ISP.
+
+2. The default routes point to the ISP next-hop addresses. These routes
+   carry GRE outer packets and other non-site traffic to the ISP.
+
+3. OSPF runs over Tunnel1 and advertises the private LAN networks.
+   The physical WAN interfaces are not included in OSPF.
+
+4. NAT ACL deny statements are NAT exemptions, not interface filtering.
+   Because NAT1/NAT2 are referenced by "ip nat inside source list",
+   matching Site A-to-Site B or Site B-to-Site A traffic is not translated.
+   The permit statements select traffic for PAT.
+
+5. Do not apply NAT1 or NAT2 to an interface using "ip access-group".
+   They are being used only by the NAT configuration.
+
+6. If a PC cannot ping a remote PC, check its default gateway, interface
+   status, OSPF neighbor, OSPF routes, and GRE tunnel status.
+
+7. Some Packet Tracer router models use different interface names or may
+   not support every GRE/NAT/OSPF command. Use the interface names and
+   features supported by the router model in your activity.
+
+8. The ISP loopback 8.8.8.8 is only a simulated test destination. It is
+   not a real Internet connection. The ISP router must have an actual
+   upstream/Internet path for real Internet access.
+
+============================================================
+END OF CONFIGURATION
+============================================================
