@@ -16,7 +16,7 @@ The lab consists of:
 - 8 End Devices (PCs)
 - 2 Branch LANs at each site
 - 1 GRE Tunnel between the branch routers
-![GRE Tunnel, OSPF, NAT/PAT and Extended ACL Topology](topology.png)
+![GRE Tunnel, OSPF, NAT/PAT and Extended ACL Topology](topology.jpeg)
 
 ## IP Addressing Scheme
 
