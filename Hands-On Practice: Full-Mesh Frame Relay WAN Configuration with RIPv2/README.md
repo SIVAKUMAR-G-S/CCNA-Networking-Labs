@@ -1,4 +1,4 @@
-# Hands-On Practice: Full-Mesh Frame Relay WAN Configuration with RIPv2
+# Full-Mesh Frame Relay WAN Configuration with RIPv2
 
 ## Overview
 
