@@ -20,7 +20,7 @@ This lab is designed to practise configuring a **Full-Mesh Frame Relay WAN** in 
 
 The following image shows the Full-Mesh Frame Relay WAN topology created for this practice.
 
-![Full-Mesh Frame Relay WAN Topology](images/frame-relay-full-mesh-topology.jpeg)
+![Full-Mesh Frame Relay WAN Topology](topology.jpeg)
 
 ### Topology Components
 
