@@ -1,0 +1,277 @@
+PROJECT TITLE
+Full-Mesh Frame Relay WAN Configuration with RIPv2
+
+TOPOLOGY SUMMARY
+- Four branch routers: R0, R1, R2 and R3.
+- One Frame Relay cloud / service-provider switch.
+- Six PVCs connect every router pair (full mesh).
+- RIPv2 advertises the four branch LANs across the WAN.
+- The addressing below follows the handwritten topology: WAN subnet 140.1.1.0/24 and branch LANs 192.168.1.0/24 through 192.168.4.0/24.
+
+IMPORTANT ASSUMPTIONS
+1. The four customer routers connect to the Frame Relay switch using one serial interface each.
+2. The example customer interface is Serial2/0 on each router. Change it to the actual serial interface shown in Packet Tracer.
+3. The Frame Relay switch uses Serial0/0 through Serial0/3, connected respectively to R0, R1, R2 and R3. Change interface names if your switch-router uses different ports.
+4. The customer WAN interfaces use a multipoint Frame Relay network on 140.1.1.0/24.
+5. DLCIs are locally significant. The following six PVC pairs are a clean, consistent assignment for this topology. They may differ from the DLCI labels in the notebook, so use the same values at both ends of each PVC as listed here.
+
+IP ADDRESSING
+Router   WAN IP          LAN/Gateway IP       LAN
+R0       140.1.1.1/24    192.168.1.3/24       192.168.1.0/24
+R1       140.1.1.2/24    192.168.2.3/24       192.168.2.0/24
+R2       140.1.1.3/24    192.168.3.3/24       192.168.3.0/24
+R3       140.1.1.4/24    192.168.4.3/24       192.168.4.0/24
+
+PC ADDRESSING
+R0 LAN: PC1 192.168.1.1/24, PC2 192.168.1.2/24, gateway 192.168.1.3
+R1 LAN: PC1 192.168.2.1/24, PC2 192.168.2.2/24, gateway 192.168.2.3
+R2 LAN: PC1 192.168.3.1/24, PC2 192.168.3.2/24, gateway 192.168.3.3
+R3 LAN: PC1 192.168.4.1/24, PC2 192.168.4.2/24, gateway 192.168.4.3
+
+DLCI / PVC MAPPING
+PVC       Router A DLCI      Router B DLCI
+R0 <-> R1       51                 51
+R0 <-> R2       52                 51
+R0 <-> R3       53                 51
+R1 <-> R2       52                 52
+R1 <-> R3       53                 52
+R2 <-> R3       53                 53
+
+The Frame Relay switch cross-connects each incoming DLCI to the corresponding outgoing port and remote DLCI:
+- R0 port DLCI 51 -> R1 port DLCI 51
+- R0 port DLCI 52 -> R2 port DLCI 51
+- R0 port DLCI 53 -> R3 port DLCI 51
+- R1 port DLCI 52 -> R2 port DLCI 52
+- R1 port DLCI 53 -> R3 port DLCI 52
+- R2 port DLCI 53 -> R3 port DLCI 53
+
+============================================================
+1. FRAME RELAY SWITCH CONFIGURATION
+============================================================
+
+Assumed switch-router port connections:
+Serial0/0 = R0
+Serial0/1 = R1
+Serial0/2 = R2
+Serial0/3 = R3
+
+enable
+configure terminal
+hostname FR-SW
+frame-relay switching
+
+interface Serial0/0
+ encapsulation frame-relay
+ frame-relay intf-type dce
+ clock rate 64000
+ no shutdown
+ frame-relay route 51 interface Serial0/1 51
+ frame-relay route 52 interface Serial0/2 51
+ frame-relay route 53 interface Serial0/3 51
+ exit
+
+interface Serial0/1
+ encapsulation frame-relay
+ frame-relay intf-type dce
+ clock rate 64000
+ no shutdown
+ frame-relay route 51 interface Serial0/0 51
+ frame-relay route 52 interface Serial0/2 52
+ frame-relay route 53 interface Serial0/3 52
+ exit
+
+interface Serial0/2
+ encapsulation frame-relay
+ frame-relay intf-type dce
+ clock rate 64000
+ no shutdown
+ frame-relay route 51 interface Serial0/0 52
+ frame-relay route 52 interface Serial0/1 52
+ frame-relay route 53 interface Serial0/3 53
+ exit
+
+interface Serial0/3
+ encapsulation frame-relay
+ frame-relay intf-type dce
+ clock rate 64000
+ no shutdown
+ frame-relay route 51 interface Serial0/0 53
+ frame-relay route 52 interface Serial0/1 53
+ frame-relay route 53 interface Serial0/2 53
+ exit
+
+end
+write memory
+
+============================================================
+2. ROUTER R0 CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname R0
+
+interface GigabitEthernet0/0
+ ip address 192.168.1.3 255.255.255.0
+ no shutdown
+ exit
+
+interface Serial2/0
+ encapsulation frame-relay
+ ip address 140.1.1.1 255.255.255.0
+ frame-relay interface-dlci 51
+ frame-relay interface-dlci 52
+ frame-relay interface-dlci 53
+ no shutdown
+ exit
+
+router rip
+ version 2
+ no auto-summary
+ network 140.1.0.0
+ network 192.168.1.0
+ exit
+
+end
+write memory
+
+============================================================
+3. ROUTER R1 CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname R1
+
+interface GigabitEthernet0/0
+ ip address 192.168.2.3 255.255.255.0
+ no shutdown
+ exit
+
+interface Serial2/0
+ encapsulation frame-relay
+ ip address 140.1.1.2 255.255.255.0
+ frame-relay interface-dlci 51
+ frame-relay interface-dlci 52
+ frame-relay interface-dlci 53
+ no shutdown
+ exit
+
+router rip
+ version 2
+ no auto-summary
+ network 140.1.0.0
+ network 192.168.2.0
+ exit
+
+end
+write memory
+
+============================================================
+4. ROUTER R2 CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname R2
+
+interface GigabitEthernet0/0
+ ip address 192.168.3.3 255.255.255.0
+ no shutdown
+ exit
+
+interface Serial2/0
+ encapsulation frame-relay
+ ip address 140.1.1.3 255.255.255.0
+ frame-relay interface-dlci 51
+ frame-relay interface-dlci 52
+ frame-relay interface-dlci 53
+ no shutdown
+ exit
+
+router rip
+ version 2
+ no auto-summary
+ network 140.1.0.0
+ network 192.168.3.0
+ exit
+
+end
+write memory
+
+============================================================
+5. ROUTER R3 CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname R3
+
+interface GigabitEthernet0/0
+ ip address 192.168.4.3 255.255.255.0
+ no shutdown
+ exit
+
+interface Serial2/0
+ encapsulation frame-relay
+ ip address 140.1.1.4 255.255.255.0
+ frame-relay interface-dlci 51
+ frame-relay interface-dlci 52
+ frame-relay interface-dlci 53
+ no shutdown
+ exit
+
+router rip
+ version 2
+ no auto-summary
+ network 140.1.0.0
+ network 192.168.4.0
+ exit
+
+end
+write memory
+
+============================================================
+6. VERIFICATION COMMANDS
+============================================================
+
+On each customer router:
+show ip interface brief
+show frame-relay pvc
+show frame-relay map
+show ip route
+show ip protocols
+show ip rip database
+show running-config
+
+On the Frame Relay switch:
+show frame-relay pvc
+show frame-relay route
+show interfaces serial
+
+Test WAN reachability:
+From R0:
+ping 140.1.1.2
+ping 140.1.1.3
+ping 140.1.1.4
+
+Test branch LAN reachability:
+From a PC in R0 LAN, ping:
+ping 192.168.2.1
+ping 192.168.3.1
+ping 192.168.4.1
+
+============================================================
+7. TROUBLESHOOTING NOTES
+============================================================
+
+- Confirm each customer router is connected to the correct Frame Relay switch serial port.
+- Confirm the switch serial interfaces are DCE and have clocking where required. Configure clock rate only on the DCE end.
+- Confirm encapsulation frame-relay is configured on both customer and switch interfaces.
+- Confirm each DLCI in the customer router configuration matches the local DLCI in the switch cross-connect table.
+- Check that all serial interfaces are up/up.
+- If the IOS image does not accept frame-relay interface-dlci on a multipoint physical interface, use point-to-point subinterfaces, one per PVC, with the correct local DLCI and a separate /30 IP subnet for each PVC. Do not mix the multipoint and point-to-point addressing plans.
+- Some Packet Tracer router models or IOS versions do not support Frame Relay switching commands. Use a router model with supported serial interfaces and Frame Relay switching, and verify commands with ?.
+
+IMPORTANT TECHNICAL NOTE
+The handwritten notes show WAN addresses 140.1.1.1 through 140.1.1.4 and a Frame Relay interface-DLCI command, but the exact DLCI cross-connect values and switch port numbering are not fully legible. The DLCI plan and switch port mapping in this file are therefore a consistent proposed plan, not a transcription of every handwritten DLCI value. Match the interface names and DLCIs to your actual Packet Tracer cabling before applying the configuration.
