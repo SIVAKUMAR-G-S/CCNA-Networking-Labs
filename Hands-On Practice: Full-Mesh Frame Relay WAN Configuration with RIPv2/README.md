@@ -24,7 +24,7 @@ Add your Cisco Packet Tracer topology screenshot to the repository at:
 
 The image will appear here on GitHub:
 
-![Full-Mesh Frame Relay WAN Topology](images/frame-relay-full-mesh-topology.jpeg)
+![Hands-On Practice: Full-Mesh Frame Relay WAN Topology](images/frame-relay-full-mesh-topology.jpeg)
 
 The lab contains:
 
