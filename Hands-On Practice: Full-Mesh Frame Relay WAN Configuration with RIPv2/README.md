@@ -4,7 +4,7 @@
 
 This lab is designed to practise configuring a **Full-Mesh Frame Relay WAN** in Cisco Packet Tracer. Four branch routers (R0, R1, R2 and R3) connect through a Frame Relay cloud. Six Permanent Virtual Circuits (PVCs) provide connectivity between every router pair, while **RIPv2** dynamically advertises the branch LAN networks.
 
-> **Practice lab:** This is a hands-on learning exercise for understanding Frame Relay PVCs, DLCIs, WAN connectivity and dynamic routing with RIPv2.
+> **Practice Lab:** This is a hands-on learning exercise to understand Frame Relay PVCs, DLCIs, WAN connectivity and dynamic routing with RIPv2.
 
 ## Objectives
 
@@ -18,15 +18,11 @@ This lab is designed to practise configuring a **Full-Mesh Frame Relay WAN** in 
 
 ## Topology
 
-Add your Cisco Packet Tracer topology screenshot to the repository at:
+The following image shows the Full-Mesh Frame Relay WAN topology created for this practice.
 
-`images/frame-relay-full-mesh-topology.png`
+![Full-Mesh Frame Relay WAN Topology](images/frame-relay-full-mesh-topology.jpeg)
 
-The image will appear here on GitHub:
-
-![Hands-On Practice: Full-Mesh Frame Relay WAN Topology](images/frame-relay-full-mesh-topology.jpeg)
-
-The lab contains:
+### Topology Components
 
 - 4 branch routers: R0, R1, R2 and R3
 - 1 Frame Relay cloud / Frame Relay switch
@@ -34,7 +30,7 @@ The lab contains:
 - 8 PCs (2 PCs per LAN)
 - 6 PVCs connecting every pair of routers
 
-### Full-Mesh PVC connections
+### Full-Mesh PVC Connections
 
 | PVC | Router A | Router A DLCI | Router B | Router B DLCI |
 |---|---|---:|---|---:|
@@ -45,22 +41,22 @@ The lab contains:
 | 5 | R1 | 53 | R3 | 52 |
 | 6 | R2 | 53 | R3 | 53 |
 
-DLCIs are locally significant. The values above are the proposed consistent mapping used in the accompanying configuration notes; verify that they match your Packet Tracer Frame Relay switch configuration.
+**Note:** DLCIs are locally significant. The values above are the proposed mapping used in the accompanying configuration notes. Verify that they match your Packet Tracer Frame Relay switch configuration.
 
 ## IP Addressing Table
 
-### Router interfaces
+### Router Interfaces
 
-| Router | WAN IP address | LAN gateway | LAN network |
+| Router | WAN IP Address | LAN Gateway | LAN Network |
 |---|---|---|---|
 | R0 | 140.1.1.1/24 | 192.168.1.3 | 192.168.1.0/24 |
 | R1 | 140.1.1.2/24 | 192.168.2.3 | 192.168.2.0/24 |
 | R2 | 140.1.1.3/24 | 192.168.3.3 | 192.168.3.0/24 |
 | R3 | 140.1.1.4/24 | 192.168.4.3 | 192.168.4.0/24 |
 
-### PC addressing
+### PC Addressing
 
-| Branch LAN | PC 1 | PC 2 | Default gateway |
+| Branch LAN | PC 1 | PC 2 | Default Gateway |
 |---|---|---|---|
 | R0 LAN | 192.168.1.1/24 | 192.168.1.2/24 | 192.168.1.3 |
 | R1 LAN | 192.168.2.1/24 | 192.168.2.2/24 | 192.168.2.3 |
@@ -70,14 +66,14 @@ DLCIs are locally significant. The values above are the proposed consistent mapp
 ## Technologies and Concepts Practised
 
 - Frame Relay WAN
-- Full-Mesh topology
+- Full-Mesh Topology
 - Permanent Virtual Circuits (PVCs)
 - Data-Link Connection Identifiers (DLCIs)
-- Frame Relay encapsulation
-- Cisco IOS configuration
-- RIPv2 dynamic routing
-- IPv4 addressing
-- Network connectivity troubleshooting
+- Frame Relay Encapsulation
+- Cisco IOS Configuration
+- RIPv2 Dynamic Routing
+- IPv4 Addressing
+- Network Connectivity Troubleshooting
 
 ## Configuration Workflow
 
@@ -91,9 +87,9 @@ DLCIs are locally significant. The values above are the proposed consistent mapp
 
 ## Verification Commands
 
-Use these commands on the routers as supported by the Packet Tracer IOS image:
+Use these commands on the routers, as supported by the Packet Tracer IOS image:
 
-```text
+```bash
 show ip interface brief
 show frame-relay pvc
 show frame-relay map
@@ -102,27 +98,28 @@ show ip protocols
 show running-config
 ```
 
-On the Frame Relay switch, useful checks include:
+On the Frame Relay switch, useful verification commands include:
 
-```text
+```bash
 show frame-relay pvc
 show frame-relay route
 show interfaces serial
+show running-config
 ```
 
 Test WAN connectivity with router-to-router pings, then test end-to-end connectivity between PCs in different LANs.
 
 ## Expected Learning Outcome
 
-After completing the lab, you should be able to explain how a Full-Mesh Frame Relay WAN connects multiple branch routers using PVCs, how DLCIs identify the virtual circuits, and how RIPv2 exchanges route information so that the branch LANs can communicate.
+After completing this practice, you should be able to explain how a Full-Mesh Frame Relay WAN connects multiple branch routers using PVCs, how DLCIs identify virtual circuits, and how RIPv2 exchanges route information so that the branch LANs can communicate.
 
 ## Important Notes
 
 - The configuration assumes a Frame Relay switch with four serial connections, one to each customer router. Adjust interface names to match your Packet Tracer device.
 - The example uses `Serial2/0` for customer-router WAN interfaces and `Serial0/0` through `Serial0/3` for the Frame Relay switch. Your router model may use different interface names.
-- Clock rate is configured on the DCE side where required.
-- The DLCI plan in this README is a consistent proposed mapping. Confirm that the switch cross-connects and router DLCI assignments match at both ends.
-- Frame Relay switching commands and interface support vary by Packet Tracer router model and IOS image. Check available commands with `?`.
+- Configure the clock rate on the DCE side where required.
+- The DLCI plan in this README is a proposed mapping. Confirm that the switch cross-connects and router DLCI assignments match at both ends.
+- Frame Relay switching commands and interface support vary by Packet Tracer router model and IOS image. Check available commands using `?`.
 - If using point-to-point subinterfaces instead of a multipoint physical interface, use a separate IP subnet for each PVC and update the routing configuration accordingly. Do not mix the two addressing designs.
 
 ## Practice Challenge
@@ -136,6 +133,6 @@ Once all PVCs are active and RIPv2 has converged:
 ---
 
 **Environment:** Cisco Packet Tracer  
-**Lab type:** Networking practice  
-**Routing protocol:** RIPv2  
-**WAN technology:** Frame Relay
+**Lab Type:** Networking Practice  
+**Routing Protocol:** RIPv2  
+**WAN Technology:** Frame Relay
